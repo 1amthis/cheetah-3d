@@ -1,14 +1,14 @@
 # cheetah-3d
 
-A 3D cheetah with real-time fur that walks, trots, gallops, stalks and sits, in the browser. Every part of it is made by code: body, skeleton, coat, fur and movements.
+A 3D cheetah with real-time fur in a savanna, in the browser. It walks, trots, gallops, stalks, launches into a sprint, sits and lies down. Every part is made by code: body, skeleton, coat, fur, movements, grass, trees and sky.
 
-![The cheetah galloping](media/gallop.jpg)
+![The cheetah galloping through dry grass](media/gallop.jpg)
 
 | | | |
 |---|---|---|
-| ![Close-up of the face and coat](media/portrait.jpg) | ![Sitting](media/sit.jpg) | ![Stalking](media/stalk.jpg) |
+| ![Close-up of the face and coat](media/portrait.jpg) | ![Sitting near a termite mound, with the sun behind](media/sit.jpg) | ![Stalking](media/stalk.jpg) |
 
-**Work in progress.** Movements still cross-fade, so the feet slip for a moment at each change. Lying down, proper transitions, behaviour and a savanna scene are not in yet.
+**Work in progress.** You choose the movements with buttons, and the cheetah only goes straight ahead. Turning, and a cheetah that decides for itself when to rest, look around or hunt, come next.
 
 ## Try it
 
@@ -22,18 +22,20 @@ Open <http://localhost:8000>. You need a browser with WebGL 2. Drag to turn, scr
 
 ## How it works
 
-- **Fur:** up to about 290,000 hairs drawn as thin ribbons. Each frame, the graphics card moves the skin, rebuilds its surface directions and bends every hair with it. There are three quality settings.
+- **Fur:** up to about 300,000 hairs drawn as thin ribbons. Each frame, the graphics card moves the skin, rebuilds its surface directions and bends every hair with it.
+- **Quality:** it adapts to the device by itself, or you can choose it. On the one phone tested so far (Apple graphics chip), the gallop held 60 frames per second at the highest step for a one-minute test.
 - **Coat:** the spots are placed one by one by a script, and the two sides differ. It contains no photo pixels.
-- **Movement:** the walk, gallop, stalk and sitting down follow measurements from real cheetah footage. Planted feet are held in place by a leg solver, and the tail is simulated.
-- **Where there was no cheetah footage:** the trot is an estimate, and getting up from a sit follows a domestic cat.
+- **Movement:** the walk, gallop, stalk, launch and sitting down follow measurements from real cheetah footage. Changes from one gait to another are movements of their own. Planted feet are held in place by a leg solver, and the tail is simulated.
+- **Savanna:** grass that moves in the wind and bends away from the paws, acacias, bushes, a termite mound and haze. It uses no photos.
+- **Where there was no cheetah footage:** the trot is an estimate, and so are the changes between gaits, except the launch. Getting up from a sit follows a domestic cat. Lying down and getting up from it follow a lion.
 
-`BUILD.md` explains the folders and how to rebuild everything (about 6.5 minutes, no graphics card needed). `REFERENCES.md` lists the photos and videos that were studied, with their authors, and the measurements taken from them. None of those photos or videos is included here.
+`BUILD.md` explains the folders and how to rebuild everything (no graphics card needed). `REFERENCES.md` lists the photos and videos that were studied, with their authors, and the measurements taken from them. None of those photos or videos is included here.
 
 ## Licence
 
 There are two, explained in `LICENSING.md`:
 
-- **MIT** for the viewer and the fur engine (`web/*.js`, `web/index.html`).
+- **MIT** for the viewer, the fur engine and the savanna (`web/*.js`, `web/index.html`).
 - **CC BY-NC 4.0** for the cheetah itself: model, coat, textures, movements, pictures, and the scripts that build it. Free to use and change with credit, but not commercially.
 
 Made with [Claude Code](https://claude.com/claude-code).

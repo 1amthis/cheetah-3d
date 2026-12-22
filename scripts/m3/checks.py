@@ -46,8 +46,40 @@ def blades(c,X):
         for x in X: A,B_=x[a].mean(0),x[b].mean(0); r=(x[m,0]-B_[0])/(A[0]-B_[0]); h.append(((x[m,2]-(B_[2]+r*(A[2]-B_[2]))).max())*1000)
         o[s]=np.array(h)
     return o
+JP=[b+s for b in('arm','fore','carp','fpaw','tib','meta','hpaw') for s in 'LR']; TW=[b for b in ORDER if not b.startswith(('ear','eye','lid','jaw'))]
+def jumps(c):
+    """sudden moves that foot checks miss, per 1/60 s. joint: third difference of joint positions (mm); twist: change of turning speed of any bone (degrees). Each with bone and time. The walk has about 45 mm and 35 degrees, the gallop 100 and 47. A loop can itself be wrong, so see snaps() too"""
+    F=c['frames']; f=c['fps']/60; M=[fk(p) for p in F]; q=np.array([[(m[IX[b]]@np.r_[B[b][1],1])[:3]*1000 for b in JP] for m in M]); 
+    if 'x' in c: q[:,:,0]+=np.array(c['x'])[:,None]*1000
+    j=np.linalg.norm(np.diff(q,3,axis=0),axis=2); R=np.array([m[[IX[b] for b in TW]][:,:3,:3] for m in M]); D=np.einsum('tkij,tklj->tkil',R[1:],R[:-1]); w=np.stack([D[...,2,1]-D[...,1,2],D[...,0,2]-D[...,2,0],D[...,1,0]-D[...,0,1]],-1)/2; s=np.linalg.norm(w,axis=-1); w=np.degrees(w/np.maximum(s,1e-9)[...,None]*np.arctan2(s,(np.trace(D,axis1=2,axis2=3)-1)/2)[...,None]); a=np.linalg.norm(np.diff(w,axis=0),axis=-1)*f
+    g=lambda y,n,o:(lambda i,k:(float(y[i,k]),n[k],round((i+o)/c['fps'],2)))(*np.unravel_index(y.argmax(),y.shape)); return dict(joint=g(j,JP,2),twist=g(a,TW,1))
+LB=('arm','fore','carp','fpaw','ftoe0','tib','meta','hpaw','htoe0'); NAME=dict(fore='elbow',carp='wrist',tib='knee',meta='hock')
+def limbs(c,step=120):
+    """of every limb joint, seen from the body: speed (m/s) and change of movement in one step of 1/120 s (mm), per frame"""
+    F=c['frames']; f=c['fps']; n=len(F); q=np.array([[(m[IX[b+s]]@np.r_[B[b+s][1],1])[:3] for b in LB for s in 'LR'] for m in map(fk,F)])
+    if c.get('loop'): q=np.concatenate([q,q[:2]])
+    d=np.diff(q,axis=0)*f; v=np.linalg.norm(d,axis=2); a=np.linalg.norm(np.diff(d,axis=0),axis=2)/step*(f/step)*1000; K=[x+s for x in LB for s in 'LR']; return {b:v[:,k] for k,b in enumerate(K)},{b:a[:,k] for k,b in enumerate(K)}
+def snaps(c):
+    """a joint that snaps although the feet are right. Each elbow, wrist, knee and hock is compared with the same joint of the other side and with the paw below it. Returns the largest values of elbow and hock, and a list of faults:
+    clearly faster than its own paw (above 3 m/s only: while the animal gets up, the paws stand and the joints move); a change above 40 mm in one step that its paw does not make at that moment; a change above 30 mm that is more than twice that of the other side"""
+    v,a=limbs(c); o=[]
+    for j,pw in(('fore','ftoe0'),('carp','ftoe0'),('tib','htoe0'),('meta','htoe0')):
+        for s,z in('LR','RL'):
+            i=int(a[j+s].argmax()); m=a[j+s][i]; at='%s %s@%.2f s'%('left' if s=='L' else 'right',NAME[j],(i+1)/c['fps']); near=a[pw+s][max(0,i-1):i+2].max()
+            if v[j+s].max()>1.15*v[pw+s].max() and v[j+s].max()>3.: o.append('%s: %.1f m/s, paw %.1f'%(at,v[j+s].max(),v[pw+s].max()))
+            if m>40 and m>1.1*near: o.append('%s: change %.0f mm, paw %.0f'%(at,m,near))
+            if m>30 and m>2*a[j+z].max(): o.append('%s: change %.0f mm, other side %.0f'%(at,m,a[j+z].max()))
+    return {j:[(float(v[j+s].max()),float(a[j+s].max())) for s in 'LR'] for j in('fore','meta')},o
+ALL='idle look walk trot gallop stalk sit sit_idle up_sit lie lie_idle up_lie idle_walk walk_idle walk_trot trot_walk trot_gallop gallop_trot walk_stalk stalk_walk stalk_gallop'.split()
+def table(names=ALL):
+    """one line per clip"""
+    import clips,io,contextlib; print('clip          s     slide mm   lowest mm  skin worst %  seam step (largest elsewhere)  joint jump mm        twist degrees     elbow L|R m/s, mm      hock L|R m/s, mm')
+    for n in names:
+        c=clips.get(n); o,_=check(c,verbose=False); j=jumps(c); z,warn=snaps(c); s=max(o[l]['slide_max'] for l in('LH','LF','RH','RF')); print(f"{n:13s} {c['T'] if 'T' in c else len(c['frames'])/c['fps']:4.2f}  {s:6.1f}  {o['lowest']:9.1f}  {o['faces'][2]:9.2f}     "+('%5.1f (%5.1f)' % o['seam_pos'] if 'seam_pos' in o else '      -      ')+"            %4.0f %-6s@%.2f    %4.0f %-7s@%.2f"%(*j['joint'],*j['twist'])+'    '+'   '.join('%4.1f %3.0f |%5.1f %3.0f'%(*q[0],*q[1]) for q in(z['fore'],z['meta'])),flush=True)
+        for w in warn: print('      !',w,flush=True)
 if __name__=='__main__':
     import sys
+    if sys.argv[1:]==['table']: table(); sys.exit()
     if len(sys.argv)>1:
         import clips
         for nm in sys.argv[1:]: check(clips.get(nm))
