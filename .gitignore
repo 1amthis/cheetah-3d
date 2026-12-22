@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+node_modules/
+*.blend1
+out/
+work/
+refs/
+data/clips/
+data/*.npz
+tex/
+web/cheetah-model.txt
+.DS_Store

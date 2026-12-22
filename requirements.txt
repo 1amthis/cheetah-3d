@@ -1,0 +1,10 @@
+# Python 3.13. Blender as a Python module (bpy 5.3.1) needs exactly this Python version.
+bpy==5.3.1
+numpy==2.5.3
+scipy==1.18.1
+scikit-image==0.26.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0                    # built and checked with the distribution build 13.0.0.post1
+matplotlib==3.11.2
+# only for scripts/m2/masks.py (outlines of the reference photos)
+onnxruntime==1.29.0

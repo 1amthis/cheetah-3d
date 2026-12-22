@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cheetah in motion</title>
+<style>
+:root{color-scheme:dark;--panel:#23261bf2;--ink:#f6f1e2;--on:#f0b252;--onink:#241a08}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#a7a48c;color:var(--ink);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 20px;border-radius:10px;background:var(--panel)}
+#live{position:fixed;left:16px;top:16px;max-width:min(620px,calc(100% - 32px));margin:0;padding:10px 14px;border-radius:10px;background:var(--panel);font-size:14px;font-variant-numeric:tabular-nums}
+#panel{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:1000px;max-height:46%;overflow-y:auto;padding:14px;border-radius:12px;background:var(--panel);display:grid;gap:12px}
+#clips,.row,.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#41462f;color:var(--ink);cursor:pointer}
+button:hover{background:#525839}
+button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+#measure{background:var(--ink);color:var(--onink)}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#result{margin:0;overflow-wrap:anywhere;flex:1 1 300px}
+@media(max-width:600px){#clips{flex-wrap:nowrap;overflow-x:auto}#clips button{flex:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas aria-label="3D cheetah in motion. Drag to turn, scroll or pinch to zoom."></canvas>
+<div id="load" role="status"><span id="status">Loading the cheetah</span></div>
+<p id="live" hidden></p>
+<div id="panel" hidden>
+  <div id="clips" role="group" aria-label="Movement"></div>
+  <div class="row"><div id="tools" class="group"></div><span>Fur quality</span><div id="quality" class="group" role="group" aria-label="Fur quality"></div></div>
+  <div class="row"><button id="show">Show frame times</button><button id="measure">Measure this device</button><p id="result" role="status">The test takes about 16 seconds.</p><button id="copy" hidden>Copy result</button></div>
+</div>
+<script>addEventListener('error',e=>{const s=document.getElementById('status');if(s&&!window.READY){s.textContent='The cheetah could not load. '+(e.message||'')}});addEventListener('unhandledrejection',e=>{if(!window.READY)document.getElementById('status').textContent='The cheetah could not load. '+(e.reason&&e.reason.message||'')})</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
