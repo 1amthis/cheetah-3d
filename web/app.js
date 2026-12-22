@@ -4,9 +4,12 @@ import { GLTFLoader } from './lib/GLTFLoader.js';
 import { OrbitControls } from './lib/OrbitControls.js';
 import { Fur } from './fur.js';
 import { U, LIGHT, VIEW } from './light.js';
-import { Savanna } from './savanna.js';
+import { Savanna, MOUND, topAt } from './savanna.js';
+import { Camera } from './camera.js';
 import { STEPS, NAMED } from './quality.js';
 import { Steer } from './steer.js';
+import { Life, Pose } from './life.js';
+import { Brain, Land } from './brain.js';
 const params = new URLSearchParams(location.search), tool = params.has('bare'), coarse = matchMedia('(pointer: coarse)').matches, wish = NAMED[params.get('q')] === undefined ? 'auto' : params.get('q');
 // The strand table is made once and serves every quality step. When more hairs are drawn than it holds, some are drawn twice, slightly moved
 const q = { ...STEPS[NAMED[wish] ?? (tool ? NAMED.high : NAMED.medium)], strands: tool ? { medium: 330000, low: 200000 }[wish] || 560000 : coarse ? 330000 : 560000, seg: tool && wish === 'low' ? 4 : 5, shells: 0 }; for (const k of ['strands', 'maxDraw', 'seg', 'layers', 'shells', 'grass']) if (params.has(k)) q[k] = +params.get(k);
@@ -91,49 +94,44 @@ const clipOf = meta.clips || {}, mixer = new THREE.AnimationMixer(model), poseMi
 function setPose(n) { if (!poseOn) { mixer.stopAllAction(); stills.forEach(a => poseMixer.clipAction(a).play()); poseOn = true; } poseMixer.setTime(start + meta.poses.indexOf(n) / meta.fps + 1e-4); model.updateMatrixWorld(true); dirty = true; }
 const acts = {}; for (const a of gltf.animations) if (clipOf[a.name]) { const c = acts[a.name] = mixer.clipAction(a); if (!clipOf[a.name].loop) { c.setLoop(THREE.LoopOnce); c.clampWhenFinished = true; } }
 // ---- how one movement leads to another. A change of gait is its own clip: it starts at a fixed moment of the first gait and ends at a fixed moment of the second, so no foot slips.
-// Clips that start or end standing, sitting or lying are blended for a third of a second, because the feet are already in place.
-const ROUTE = { idle: { walk: 'idle_walk', sit_idle: 'sit', lie_idle: 'lie', look: null }, look: { idle: null }, walk: { idle: 'walk_idle', trot: 'walk_trot', stalk: 'walk_stalk' }, stalk: { walk: 'stalk_walk', gallop: 'stalk_gallop' }, trot: { walk: 'trot_walk', gallop: 'trot_gallop' }, gallop: { trot: 'gallop_trot' }, sit_idle: { idle: 'up_sit' }, lie_idle: { idle: 'up_lie' } };
-const NEXT = { sit: 'sit_idle', lie: 'lie_idle', up_sit: 'idle', up_lie: 'idle', look: 'idle' }, HOME = { sit: 'sit_idle', lie: 'lie_idle' }, gait = n => (clipOf[n] || {}).speed > 0;
-let now = null, goal = null, rate = 1, prevT = 0; const fading = [];
+// Clips that start or end standing, sitting or lying take up what is left of the pose before them over a third of a second (`Pose`).
+const ROUTE = { idle: { walk: 'idle_walk', sit_idle: 'sit', lie_idle: 'lie' }, walk: { idle: 'walk_idle', trot: 'walk_trot', stalk: 'walk_stalk' }, stalk: { walk: 'stalk_walk', gallop: 'stalk_gallop' }, trot: { walk: 'trot_walk', gallop: 'trot_gallop' }, gallop: { trot: 'gallop_trot' }, sit_idle: { idle: 'up_sit' }, lie_idle: { idle: 'up_lie' } };
+const NEXT = { sit: 'sit_idle', lie: 'lie_idle', up_sit: 'idle', up_lie: 'idle' }, HOME = { sit: 'sit_idle', lie: 'lie_idle' }, STILL = { idle: 'stand', sit_idle: 'sit', lie_idle: 'lie' }, ACT = { sit: 'sit', up_sit: 'sit', lie: 'lie', up_lie: 'lie', gallop: 'run', trot_gallop: 'run', stalk_gallop: 'run', gallop_trot: 'run', stalk: 'hunt', walk_stalk: 'hunt' }, gait = n => (clipOf[n] || {}).speed > 0;
+let now = null, goal = null, rate = 1, prevT = 0, warm = 1;                                  // warm: seconds since the animal began to move from rest
 function step(from, to) {                                   // first move of the shortest way from one movement to another
   const seen = { [from]: null }, q = [from]; while (q.length) { const n = q.shift(); if (n === to) { let k = n; while (seen[k] !== from) k = seen[k]; return k; } for (const m in ROUTE[n] || {}) if (!(m in seen) && (acts[ROUTE[n][m] || m])) { seen[m] = n; q.push(m); } } return null; }
-function start_(n, fade, at) {                              // fade 0: cut to an identical pose at time `at`
-  if (poseOn) { poseMixer.stopAllAction(); poseOn = false; } const a = acts[n], b = now && acts[now]; if (!a || n === now) return;
-  if (!fade) { mixer.stopAllAction(); fading.length = 0; } if (n === 'idle_walk') steer.loosen(); a.reset(); a.time = at || 0; if (b && fade && gait(n) && gait(now)) a.time = b.time / b.getClip().duration * a.getClip().duration; a.setEffectiveWeight(1).play();
-  if (b && fade) {                                         // every clip still showing fades from the weight it has now: a change may begin while the last one is still blending
-    a.fadeIn(fade); for (const m in acts) { const o = acts[m], w = o !== a && (o.isRunning() || o.paused) ? o.getEffectiveWeight() : 0; if (w > 0) { o.weight = w; o.fadeOut(fade); if (o === b && clipOf[now].shift) fading.push({ a: b, left: clipOf[now].shift, w }); } }
-  } else mixer.update(0);                                   // stopping the old clip puts the bones back to the neutral pose: take the new clip's pose at once, or that pose is drawn for one frame
-  now = n; prevT = a.time; onclip(goal && goal !== n ? goal : n);
+function start_(n, melt, at) {                              // melt 0: cut to an identical pose at time `at`; otherwise the seconds in which the rest of the old pose goes
+  if (poseOn) { poseMixer.stopAllAction(); poseOn = false; } const a = acts[n]; if (!a || n === now) return; pose.restore(); const shift = now && clipOf[now].shift || 0; if (melt && now) pose.before(); else pose.clear();
+  mixer.stopAllAction(); if (melt && STILL[now] && !STILL[n]) warm = 0; if (n === 'idle_walk') steer.loosen(); a.reset(); a.time = at || 0; a.setEffectiveWeight(1).play(); mixer.update(0);                     // stopping the old clip puts the bones back to the neutral pose: take the new clip's pose at once, or that pose is drawn for one frame
+  if (melt && now) pose.after(melt, shift); now = n; prevT = a.time; onclip(goal && goal !== n ? goal : n);
 }
-function play(n) { if (!acts[n]) return; goal = HOME[n] || n; if (!now) start_(n, 0); onclip(goal); need = true; }
+function play(n) { if (n === 'look') { life.scan = life.t + 11; life.nextGaze = life.t; if (!STILL[now]) n = 'idle'; else { goal = null; onclip(now); need = true; return; } } else life.scan = 0; if (!acts[n]) return; goal = HOME[n] || n; if (!now) start_(n, 0); onclip(goal); need = true; }
 let onclip = () => {};
 // How far a clip carries the body between two of its moments. The speed is a line between its samples, so its sum is taken exactly: "speed times frame time" makes the feet slide whenever the animal speeds up or slows down
 for (const n in clipOf) { const c = clipOf[n]; if (!c.v) continue; const h = c.T / (c.v.length - 1); c.way = [0]; for (let i = 1; i < c.v.length; i++) c.way.push(c.way[i - 1] + (c.v[i - 1] + c.v[i]) / 2 * h); }
-const way = (c, t) => { const n = c.v.length - 1, x = Math.min(n, Math.max(0, t / c.T * n)), i = Math.min(n - 1, Math.floor(x)), f = x - i; return c.way[i] + (c.v[i] * f + (c.v[i + 1] - c.v[i]) * f * f / 2) * c.T / n; }, gone = (n, t, h) => { const c = clipOf[n]; return c.v ? way(c, t + h) - way(c, t) : c.speed * h; }, was = {};
-function advance(dt) { ease(dt);
-  const h = dt * rate; for (const n in acts) was[n] = acts[n].time; mixer.update(h); let v = 0, s = 0; for (const n in acts) { const a = acts[n], w = a.isRunning() || a.paused ? a.getEffectiveWeight() : 0; if (w > 0) { v += w * gone(n, was[n], h); s += w; } } clock += h; let m = s > 0 ? v / s : 0;
-  for (let i = fading.length; i--;) { const f = fading[i], w = Math.min(f.w, f.a.getEffectiveWeight()); m += f.left * (f.w - w); f.w = w; if (w <= 0) fading.splice(i, 1); }      // a clip that ends further forward hands its place over to the world
+const way = (c, t) => { const n = c.v.length - 1, x = Math.min(n, Math.max(0, t / c.T * n)), i = Math.min(n - 1, Math.floor(x)), f = x - i; return c.way[i] + (c.v[i] * f + (c.v[i + 1] - c.v[i]) * f * f / 2) * c.T / n; }, gone = (n, t, h) => { const c = clipOf[n]; return c.v ? way(c, t + h) - way(c, t) : c.speed * h; };
+function advance(dt) { ease(dt); if (!(dt > 0)) return;
+  dt *= rate; if (brain) brain.update(dt); warm += dt; const u = Math.min(1, warm / .35), h = dt * (brain ? brain.pace : 1) * (.12 + .88 * u * u * (3 - 2 * u)), a0 = acts[now], t0 = a0 ? a0.time : 0; pose.restore(); mixer.update(h); clock += dt; let m = a0 ? gone(now, t0, h) : 0;
   const a = acts[now], c = clipOf[now]; if (a) {
     const d = a.getClip().duration, t = a.time;
-    if (c.to) { if (t >= d - 1e-4) { const [to, at] = c.to, over = Math.max(0, was[now] + h - d); start_(to, 0, (at + over) % clipOf[to].T); m += gone(to, at, over); } }                                     // a change of gait has ended
-    else if (NEXT[now] && !c.loop) { if (t > d - .3 || (now === 'look' && goal && goal !== 'look')) start_(NEXT[now], .3); }
+    if (c.to) { if (t >= d - 1e-4) { const [to, at] = c.to, over = Math.max(0, t0 + h - d); start_(to, 0, (at + over) % clipOf[to].T); m += gone(to, at, over); } }                                     // a change of gait has ended
+    else if (NEXT[now] && !c.loop) { if (t >= d - 1e-4) start_(NEXT[now], c.shift ? .6 : .35, Math.max(0, t0 + h - d)); }
     else if (goal && goal !== now) {
       const to = step(now, goal), k = to && ROUTE[now][to]; if (!to) goal = null;
-      else if (!k) start_(to, .5);
       else if (clipOf[k].from && gait(now)) { const f = clipOf[k].from[1], q = t >= prevT ? f >= prevT && f <= t : f >= prevT || f <= t; if (q) { const over = (t - f + d) % d; m += gone(k, 0, over) - clipOf[now].speed * over; start_(k, 0, over); } }      // wait for the moment the change starts from
-      else start_(k, .3);
+      else start_(k, .35);
     }
     if (goal === now) goal = null; prevT = acts[now].time;
   }
-  steer.go(m, dt); steer.live(dt);
+  const slip = pose.step(h); m += slip; if (camera) camera.slip += slip; pose.keep(); pose.lay(pose.k); steer.go(m, dt); steer.live(dt); if (now) life.update(dt, ACT[now] || STILL[now] || 'walk', Math.max(0, steer.speed), now === 'gallop' ? (brain ? brain.pace : 1) / .38 : 0); life.apply();
   model.updateMatrixWorld(true); dirty = true;
 }
 // ---- place in the world. The animal stays at the origin of the drawing and turns there; the plain moves past it
-const place = { x: 0, y: 0, heading: 0 }; let clock = 0; const steer = new Steer(bones.bones, place);
+const place = { x: 0, y: 0, heading: 0 }; let clock = 0; const steer = new Steer(bones.bones, place), pose = new Pose(skin, 'pelvis'), life = new Life(THREE, skin, steer, meta.lids || { axis: [-.463, .873, .152], turn: [40, 14.4] });
 const boneAt = n => skin.skeleton.bones.findIndex(b => b.name === n), PAWS = ['ftoe1L ftoe2L', 'ftoe1R ftoe2R', 'htoe1L htoe2L', 'htoe1R htoe2R'].map(s => { const i = s.split(' ').map(boneAt), v = new THREE.Vector3(); return { i, rest: i.reduce((z, k) => z + v.setFromMatrixPosition(new THREE.Matrix4().copy(skin.skeleton.boneInverses[k]).invert()).y / i.length, 0) }; }), HIPS = ['femL', 'femR'].map(boneAt), CHEST = ['armL', 'armR'].map(boneAt);
 const mid = (o, list) => { o.set(0, 0, 0); for (const k of list) { const e = skin.skeleton.bones[k].matrixWorld.elements; o.x += e[12] / list.length; o.y += e[13] / list.length; o.z += e[14] / list.length; } return o; };
 function touch() { PAWS.forEach((p, k) => { mid(U.uFeet.value[k], p.i).z -= p.rest; }); mid(U.uHip.value, HIPS); mid(U.uChest.value, CHEST); }      // where paws and body are, for the grass and the shade on the ground
-let setting = null; function openSetting() { setting = new Savanna(renderer, q.grass); scene.add(setting.group); return setting; }
+let setting = null, brain = null, camera = null; function openSetting() { setting = new Savanna(renderer, q.grass); scene.add(setting.group); brain = new Brain({ play, clip: () => now, steer, life, place, land: new Land(setting.trees, setting.far.geometry.attributes.iTree.array, MOUND) }); camera = new Camera({ ctl, cam: persp, place, steer, land: brain.land, top: topAt }); return setting; }
 // test poses straight from the Python rig: one 4x4 (row-major, z-up, relative to rest) per bone, plus corrective weights
 function setSkin(s) { const sk = skin.skeleton, m = new THREE.Matrix4(), rr = root.matrixWorld; scene.matrixWorldAutoUpdate = false; sk.bones.forEach((b, i) => { const a = s.M[b.name]; b.matrixWorld.copy(sk.boneInverses[i]).invert().premultiply(rr).premultiply(m.set(...a)); }); const d = skin.morphTargetDictionary; for (const k in d) skin.morphTargetInfluences[d[k]] = s.ks[k] || 0; dirty = true; }
 // the 4096 coat map is needed once, to colour the hairs; the skin under the fur then keeps a 2048 copy (22 MB on the GPU instead of 89)
@@ -165,11 +163,11 @@ function ease(dt) { if (!hairsTo) return; const o = fur.opt, near = (a, b, d) =>
 const MOST = 4.2e6, fit = () => { const w = innerWidth, h = innerHeight; size(w, h, Math.min(devicePixelRatio, q.dpr, Math.sqrt(MOST / w / h))); persp.aspect = w / h; persp.near = .1; persp.far = 1600; persp.updateProjectionMatrix(); need = true; };
 // same light description as the Cycles jobs
 function setLight(L, R) { const v = k => new THREE.Vector3(...k), f = (k, o) => o.copy(R ? new THREE.Vector3().addScaledVector(R[0], k[0]).addScaledVector(R[1], k[1]).addScaledVector(R[2], k[2]) : v(k)).normalize(); f(L.keydir || [.3, .4, .85], U.uSunDir.value); U.uSunCol.value.setRGB(...(L.keycol || [1, .93, .82])).multiplyScalar(L.key ?? 3); U.uSky.value.setRGB(...(L.skycol || [.62, .72, .86])).multiplyScalar(L.sky ?? .8); U.uGround.value.setRGB(...(L.ground || [.2, .17, .11])).multiplyScalar(L.sky ?? .8); f(L.filldir || [.9, .1, .6], U.uFillDir.value); U.uFillCol.value.setRGB(...(L.fillcol || [.8, .88, 1])).multiplyScalar(L.fill ?? .3); U.uContrast.value = L.contrast ?? 1; U.uShadowOn.value = (L.soft ?? .02) > .3 ? 0 : 1; dirty = true; }
-window.CH = { verts() { const n = fur.V.width * fur.V.height * 4, a = new Float32Array(n); renderer.readRenderTargetPixels(fur.V, 0, 0, fur.V.width, fur.V.height, a, undefined, 0); return Array.from(a.subarray(0, fur.nv * 4)); }, THREE, U, fur, q, meta, setPose, setLight, matSkin, play, acts, mixer, js, again, setQuality, advance, passes, picture, halt() { live = false; }, place, steer, setting: () => setting, seek(n, t) { mixer.stopAllAction(); now = null; start_(n, 0); acts[n].time = t; mixer.update(0); model.updateMatrixWorld(true); scene.matrixWorldAutoUpdate = true; dirty = true; draw(); }, stats: () => stats, renderer, persp, ctl,
+window.CH = { verts() { const n = fur.V.width * fur.V.height * 4, a = new Float32Array(n); renderer.readRenderTargetPixels(fur.V, 0, 0, fur.V.width, fur.V.height, a, undefined, 0); return Array.from(a.subarray(0, fur.nv * 4)); }, THREE, U, fur, q, meta, setPose, setLight, matSkin, play, acts, mixer, js, again, setQuality, advance, passes, picture, halt() { live = false; if (brain) brain.stop(); }, brain: () => brain, camera: () => camera, place, steer, life, pose, setting: () => setting, seek(n, t) { if (brain) brain.stop(); pose.restore(); mixer.stopAllAction(); now = null; start_(n, 0); acts[n].time = t; mixer.update(0); model.updateMatrixWorld(true); scene.matrixWorldAutoUpdate = true; dirty = true; draw(); }, stats: () => stats, renderer, persp, ctl,
   shot(j) {                                                 // j: a Cycles job {pose name, cam, light, w, h}
     live = false; if (setting) setting.group.visible = false; renderer.setClearColor(0, 0); size(j.w, j.h, j.dpr || 1); const c = j.cam, loc = new THREE.Vector3(...c.loc), tg = new THREE.Vector3(...c.target); let X, Y, Z; if (c.R) { X = new THREE.Vector3(c.R[0][0], c.R[1][0], c.R[2][0]); Y = new THREE.Vector3(c.R[0][1], c.R[1][1], c.R[2][1]); Z = new THREE.Vector3(c.R[0][2], c.R[1][2], c.R[2][2]); } else { Z = loc.clone().sub(tg).normalize(); X = new THREE.Vector3(0, 0, 1).cross(Z); if (X.length() < .05) X.set(0, 1, 0); X.normalize(); Y = Z.clone().cross(X); }
     if (c.ortho) { cam = ortho; const s = c.ortho / Math.max(j.w, j.h) / 2, a = j.w * s, b = j.h * s; Object.assign(ortho, { left: -a, right: a, top: b, bottom: -b, near: .01, far: 60, zoom: 1 }); if (c.sx || c.sy) { const k = c.ortho; ortho.left += (c.sx || 0) * k; ortho.right += (c.sx || 0) * k; ortho.top += (c.sy || 0) * k; ortho.bottom += (c.sy || 0) * k; } } else { cam = persp; persp.aspect = j.w / j.h; persp.fov = 2 * Math.atan(36 / 2 / c.lens * (j.w >= j.h ? j.h / j.w : 1)) * 180 / Math.PI; if (c.sx || c.sy) persp.setViewOffset(j.w, j.h, (c.sx || 0) * Math.max(j.w, j.h), -(c.sy || 0) * Math.max(j.w, j.h), j.w, j.h); else persp.clearViewOffset(); }
     if (cam === persp) { const D = loc.distanceTo(tg); persp.near = Math.max(.01, D - 3); persp.far = D + 3; } cam.matrixAutoUpdate = false; if (c.roll) { const a = c.roll * Math.PI / 180; const x2 = X.clone().multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a)); Y = Y.multiplyScalar(Math.cos(a)).addScaledVector(X, -Math.sin(a)); X = x2; } cam.matrix.makeBasis(X, Y, Z).setPosition(loc); cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
     const vd = loc.clone().sub(tg).normalize(), rt = new THREE.Vector3(0, 0, 1).cross(vd); if (rt.length() < .05) rt.set(0, 1, 0); rt.normalize(); setLight(j.light || {}, [rt, vd.clone().cross(rt), vd]); scene.matrixWorldAutoUpdate = true; if (j.skin) setSkin(j.skin); else setPose(j.poseName || 'rest'); draw(); return canvas.toDataURL('image/png'); } };
-if (!tool) (await import('./page.js')).page({ params, q, meta, acts, play, advance, passes, picture, draw, fit, setLight, ctl, persp, openSetting, place, renderer, fur, js, again, wish, setQuality, setGrass, status, stats: () => stats, setRate(r) { rate = r; }, onClip(f) { onclip = f; }, redraw: () => need, clear: () => { need = false; }, live: () => live });
+if (!tool) (await import('./page.js')).page({ params, q, meta, acts, play, advance, passes, picture, draw, fit, setLight, ctl, persp, openSetting, place, renderer, fur, js, again, wish, setQuality, setGrass, status, stats: () => stats, brain: () => brain, camera: () => camera, setRate(r) { rate = r; }, onClip(f) { onclip = f; }, redraw: () => need, clear: () => { need = false; }, live: () => live });
 status.textContent = ''; window.READY = true;

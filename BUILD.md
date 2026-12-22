@@ -15,7 +15,7 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2 and makes no 
 
 | Address | What it does |
 |---|---|
-| `?clip=gallop` | starts with that movement: `idle`, `look`, `walk`, `trot`, `gallop`, `stalk`, `sit`, `lie` |
+| `?clip=gallop` | starts with that movement and leaves the animal under your command: `idle`, `walk`, `trot`, `gallop`, `stalk`, `sit`, `lie` |
 | `?q=high`, `?q=medium`, `?q=low` | fixed quality: up to 300,000, 150,000 or 70,000 hairs. Without it the page picks the quality itself |
 | `?sun=16` | height of the sun in degrees (23 without it) |
 | `?fps` | shows the frame rate and the JavaScript time per frame. The F key does the same |
@@ -25,7 +25,7 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2 and makes no 
 
 | Folder | Contents |
 |---|---|
-| `web/` | the viewer: `app.js` (scene, clips, order of the drawing passes), `fur.js` (hairs on the graphics card), `savanna.js` (plain, grass, trees, mound, sky, all made by code), `steer.js` (turning: the ground path is bent and every part of the body is set down on it), `light.js`, `quality.js` (quality steps and the rule that picks one), `page.js` (buttons and measurements), the model, and three.js 0.188.0 in `lib/` |
+| `web/` | the viewer: `app.js` (scene, clips, order of the drawing passes), `fur.js` (hairs on the graphics card), `savanna.js` (plain, grass, trees, mound, sky, all made by code), `steer.js` (turning: the ground path is bent and every part of the body is set down on it), `life.js` (breathing, blinks, eyes, ears, tail tip, and the soft joins between clips), `brain.js` (what the animal decides to do and where it goes), `camera.js` (goes with the animal and round trees and the mound), `light.js`, `quality.js` (quality steps and the rule that picks one), `page.js` (panel, driving and measurements), the model, and three.js 0.188.0 in `lib/` |
 | `cheetah.blend` | mesh, skeleton, weights, corrective shapes and still poses for Blender, textures packed inside |
 | `scripts/paths.py` | where every folder is |
 | `scripts/m2/` | shape: control cage, mesh, skeleton, skin weights, corrective shapes, fitting poses to photos |
@@ -43,6 +43,8 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2 and makes no 
 - Pictures with cut-out shapes use `SOFT` blending (`savanna.js`), which keeps the canvas opaque. Otherwise the page shows through at their edges.
 - The distance the body covers in a frame is taken from the exact sum of the speed in `meta.json` (`gone()` in `app.js`), not from speed times frame time. The second way makes planted feet slide whenever the animal speeds up or slows down, and the more so the slower the device.
 - When one clip is cut to the next, `start_()` in `app.js` calls `mixer.update(0)` straight away. Stopping a clip in three.js puts the bones back to the neutral pose, and without that call the pose is drawn for one frame in the middle of the stride.
+- What `life.js` adds (breathing, eyes, ears, head) lies on top of the clip's pose. `advance()` puts the bare pose back before three.js moves the clip on, because the mixer only writes the bones that changed and would otherwise add the same turn again in every frame.
+- Only one clip plays at a time. At a join the difference between the two poses is kept and fades away (`Pose` in `life.js`). A blend of two clips would hold back the first step and drag the paw over the ground.
 - `quality.js` goes up one step after three good seconds and down within one bad second. A step that was too much is not tried again for three minutes, then six, then twelve.
 
 ## What you need
@@ -99,6 +101,7 @@ A rebuild in an empty folder gives exactly the same model data.
 | `m3/checks.py walk` | foot slide, feet below ground, folded skin and loop seam of a clip | seconds | no |
 | `m3/checks.py table` | the same for all clips in one table, with sudden joint moves. Each elbow, wrist, knee and hock is compared with the other side and with its own paw; a line starting with `!` is a fault to look at | 1 to 2 minutes | no |
 | `m3/pagecheck.py buttons` | the same as the page plays it: how far a planted paw travels over the ground through a row of buttons, at 20, 30 and 60 pictures a second | 15 seconds | no |
+| `m3/pagecheck.py hour 3` | one simulated hour in which the animal decides for itself: a log of all it did, how near it came to trees and mound, and the travel of planted paws. Another number gives another hour | 20 seconds | no |
 | `m3/pagecheck.py curves` | travel of planted paws, joint speeds, lean, head and tail, straight ahead and on curves | 15 seconds | no |
 | `m3/footfalls.py` | footfall diagram of the gaits, measured on the clips | seconds | no |
 | `m3/film.py walk walk.mp4 2` | film of a clip from the web version | 2 to 5 minutes | no |

@@ -207,10 +207,12 @@ def throat():
     for _ in range(10): k=.5*k+.5*(La@k)
     D_=dn*(-e*k*ss(e/.055))[:,None]; D_[:,1]-=.16*X[:,1]*k*ss(e/.055); D_[np.linalg.norm(D_,axis=1)<2e-4]=0; return D_
 def breath():
-    """one deep breath in: the last ribs move out most, then the soft flank behind them, and the belly line sinks a little"""
+    """one breath in: the last ribs move out most, then the soft flank behind them; the ribs lift, the belly line sinks and the skin of the flank shifts back a little (sizes judged by eye)"""
     X=V0[:NS_]; x,z,y=X[:,0],X[:,2],X[:,1]; top=np.interp(x,[-.35,0,.25],[.78,.75,.77]); bot=np.interp(x,[-.35,-.15,0,.25],[.55,.51,.46,.42]); u=np.clip((z-bot)/(top-bot),0,1); a=np.interp(x,[-.31,-.24,-.14,-.03,.08,.18,.27],[0,.55,.85,1,.75,.35,0]); g=np.interp(u,[0,.2,.5,.8,.95],[.45,.8,1,.45,0]); m=np.isin(TAG,['body','rump']); La=lap(F[(F<NS_).all(1)],NS_); w=a*g*m
     for _ in range(14): w=.5*w+.5*(La@w)
-    d=np.zeros((NS_,3)); d[:,1]=.0085*w*np.tanh(y/.035); d[:,2]=-.0045*w*np.clip(1-u/.45,0,1); return d
+    d=np.zeros((NS_,3)); d[:,1]=.0100*w*np.tanh(y/.035); lo=ss(1-u/.5); lo=.5*lo+.5*(La@lo); s=np.interp(x,[-.27,-.17,-.05,.10,.20],[0,.9,1,.5,0])*m
+    for _ in range(14): s=.5*s+.5*(La@s)
+    d[:,2]=-.0125*s*lo+.0035*w*ss((u-.45)/.3); d[:,0]=-.0045*w*ss(u/.4); return d
 def nostr():
     """nostril wing drawn outward and the slit opened, on the breath in"""
     from shape import Face

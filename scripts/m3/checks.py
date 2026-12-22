@@ -70,7 +70,7 @@ def snaps(c):
             if m>40 and m>1.1*near: o.append('%s: change %.0f mm, paw %.0f'%(at,m,near))
             if m>30 and m>2*a[j+z].max(): o.append('%s: change %.0f mm, other side %.0f'%(at,m,a[j+z].max()))
     return {j:[(float(v[j+s].max()),float(a[j+s].max())) for s in 'LR'] for j in('fore','meta')},o
-ALL='idle look walk trot gallop stalk sit sit_idle up_sit lie lie_idle up_lie idle_walk walk_idle walk_trot trot_walk trot_gallop gallop_trot walk_stalk stalk_walk stalk_gallop'.split()
+ALL='idle walk trot gallop stalk sit sit_idle up_sit lie lie_idle up_lie idle_walk walk_idle walk_trot trot_walk trot_gallop gallop_trot walk_stalk stalk_walk stalk_gallop'.split()
 def table(names=ALL):
     """one line per clip"""
     import clips,io,contextlib; print('clip          s     slide mm   lowest mm  skin worst %  seam step (largest elsewhere)  joint jump mm        twist degrees     elbow L|R m/s, mm      hock L|R m/s, mm')

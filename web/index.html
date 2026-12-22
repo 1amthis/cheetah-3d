@@ -14,22 +14,26 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 canvas:active{cursor:grabbing}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 20px;border-radius:10px;background:var(--panel)}
 #live{position:fixed;left:16px;top:16px;max-width:min(620px,calc(100% - 32px));margin:0;padding:10px 14px;border-radius:10px;background:var(--panel);font-size:14px;font-variant-numeric:tabular-nums}
-#panel{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:1000px;max-height:46%;overflow-y:auto;padding:14px;border-radius:12px;background:var(--panel);display:grid;gap:12px}
-#clips,.row,.group,.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#panel{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;width:fit-content;max-width:min(1000px,calc(100% - 32px));max-height:56%;overflow-y:auto;padding:12px 14px;border-radius:12px;background:var(--panel);display:grid;gap:10px;transition:opacity .6s}
+#panel.away{opacity:0}#panel.away,#panel.waking{pointer-events:none}
+.row,.group,.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button{font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#41462f;color:var(--ink);cursor:pointer}
 button:hover{background:#525839}
 button[aria-pressed=true]{background:var(--on);color:var(--onink)}
-#more{display:grid;gap:12px}
-.bar{flex-wrap:nowrap;align-items:flex-start;justify-content:space-between}
+.part{display:grid;gap:12px}
+.note,#doing{margin:0;font-size:14px}
+#doing{font-size:16px;min-width:11em}
+.bar{justify-content:space-between}
 .row{gap:12px 24px}
+#left,#right{min-width:72px;touch-action:none;user-select:none;-webkit-user-select:none}
 .group>span{min-width:88px}
-#fold{flex:none}
-#fold[aria-expanded=true]{background:var(--ink);color:var(--onink)}
+button[aria-expanded=true]{background:var(--ink);color:var(--onink)}
 #measure,#minute{background:var(--ink);color:var(--onink)}
 button:disabled{opacity:.6;cursor:default}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #result{margin:0;overflow-wrap:anywhere;flex:1 1 300px}
-@media(max-width:600px){#clips{flex-wrap:nowrap;overflow-x:auto}#clips button{flex:none}}
+@media(max-width:600px){#panel{left:10px;right:10px;max-width:none;width:auto;padding:10px}.group{gap:6px}.bar .group{flex:1 1 100%}.bar .group button{flex:1;padding:0 6px}}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
@@ -38,12 +42,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="load" role="status"><span id="status">Loading the cheetah</span></div>
 <p id="live" hidden></p>
 <div id="panel" hidden>
-  <div class="bar"><div id="clips" role="group" aria-label="Movement"></div><button id="fold" aria-expanded="false" aria-controls="more">Settings</button></div>
-  <div id="more" hidden>
+  <div class="bar"><p id="doing" role="status"></p><div class="group"><button id="hunt">Hunt</button><button data-opens="drive">Drive</button><button data-opens="view">View</button><button data-opens="more">Settings</button></div></div>
+  <div id="drive" class="part" hidden>
+    <div class="row"><div class="group"><button id="left">Left</button><button id="right">Right</button></div><div id="clips" class="group" role="group" aria-label="Movement"></div></div>
+    <p class="note">Hold Left or Right, or the arrow keys, to steer. It keeps clear of trees by itself. After 30 seconds without a touch it goes back to deciding for itself.</p>
+  </div>
+  <div id="view" class="part" hidden>
+    <div id="camera" class="group" role="group" aria-label="Camera"></div>
+    <p class="note">Drag to look from another side, scroll or pinch to come closer.</p>
+  </div>
+  <div id="more" class="part" hidden>
     <div class="row"><div class="group"><span id="lq">Picture quality</span><div id="quality" class="group" role="group" aria-labelledby="lq"></div></div><div class="group"><span id="lg">Grass</span><div id="grass" class="group" role="group" aria-labelledby="lg"></div></div></div>
     <div class="row"><div id="tools" class="group"></div><button id="show">Show frame times</button><button id="measure">Measure this device</button><button id="minute">Measure one minute</button></div>
     <div class="row"><p id="result" role="status">The first test takes about 25 seconds.</p><button id="copy" hidden>Copy result</button></div>
   </div>
+  <p class="note">Time is compressed: a wild cheetah rests for hours.</p>
 </div>
 <script>addEventListener('error',e=>{const s=document.getElementById('status');if(s&&!window.READY){s.textContent='The cheetah could not load. '+(e.message||'')}});addEventListener('unhandledrejection',e=>{if(!window.READY)document.getElementById('status').textContent='The cheetah could not load. '+(e.reason&&e.reason.message||'')})</script>
 <script type="module" src="./app.js"></script>

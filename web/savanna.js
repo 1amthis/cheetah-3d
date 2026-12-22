@@ -64,6 +64,7 @@ function spires(u, v) {                                      // height of the ol
     const y = h * Math.max(0, Math.exp(-1.15 * q ** 3) - .008); s += y ** 5; m = Math.max(m, y); }
   if (m <= 0) return 0; const y = Math.min(m * 1.15, s ** (1 / 5)), e = ss(.04, .3, y); return y + e * (.15 * (vnoise(u * 3.2 + 40, v * 3.2 + 40, 512, 73) - .5) + .10 * (vnoise(u * 7 + 40, v * 7 + 40, 512, 74) - .5) + .045 * (vnoise(u * 16 + 40, v * 16 + 40, 512, 80) - .5));
 }
+export const topAt = (x, y) => { const a = x - MOUND.x, b = y - MOUND.y; return heightAt(x, y) + spires(a * MC + b * MS, b * MC - a * MS); };                 // the same with the spires
 function moundGeometry(sun) {                                // finest where the spires stand; every point knows how much sun reaches it, shadow on the ground included
   const n = 104, P = [], I = [], C = [], cu = -.6, cv = 1.8, su = sun.x * MC + sun.y * MS, sv = sun.y * MC - sun.x * MS, k = Math.hypot(su, sv), rise = sun.z / k, f = (t, c) => { const q = Math.abs(t), s = Math.sign(t); return c + s * (1.5 * q + (s * c > 0 ? 7.2 - 1.5 - Math.abs(c) : 7.2 - 1.5 + Math.abs(c)) * q ** 3.2); }, H = (u, v) => heightAt(MOUND.x + u * MC - v * MS, MOUND.y + u * MS + v * MC);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
