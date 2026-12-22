@@ -25,7 +25,7 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2 and makes no 
 
 | Folder | Contents |
 |---|---|
-| `web/` | the viewer: `app.js` (scene, clips, order of the drawing passes), `fur.js` (hairs on the graphics card), `savanna.js` (plain, grass, trees, mound, sky, all made by code), `light.js`, `quality.js` (quality steps and the rule that picks one), `page.js` (buttons and measurements), the model, and three.js 0.188.0 in `lib/` |
+| `web/` | the viewer: `app.js` (scene, clips, order of the drawing passes), `fur.js` (hairs on the graphics card), `savanna.js` (plain, grass, trees, mound, sky, all made by code), `steer.js` (turning: the ground path is bent and every part of the body is set down on it), `light.js`, `quality.js` (quality steps and the rule that picks one), `page.js` (buttons and measurements), the model, and three.js 0.188.0 in `lib/` |
 | `cheetah.blend` | mesh, skeleton, weights, corrective shapes and still poses for Blender, textures packed inside |
 | `scripts/paths.py` | where every folder is |
 | `scripts/m2/` | shape: control cage, mesh, skeleton, skin weights, corrective shapes, fitting poses to photos |
@@ -41,6 +41,7 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2 and makes no 
 - The body is posed once per frame into textures (`fur.js`). Skin, shadow and hairs all read those. Do not add a second round of skinning.
 - Only hairs that are drawn get computed, and the list sent for a frame has one entry per 64 hairs.
 - Pictures with cut-out shapes use `SOFT` blending (`savanna.js`), which keeps the canvas opaque. Otherwise the page shows through at their edges.
+- The distance the body covers in a frame is taken from the exact sum of the speed in `meta.json` (`gone()` in `app.js`), not from speed times frame time. The second way makes planted feet slide whenever the animal speeds up or slows down, and the more so the slower the device.
 - When one clip is cut to the next, `start_()` in `app.js` calls `mixer.update(0)` straight away. Stopping a clip in three.js puts the bones back to the neutral pose, and without that call the pose is drawn for one frame in the middle of the stride.
 - `quality.js` goes up one step after three good seconds and down within one bad second. A step that was too much is not tried again for three minutes, then six, then twelve.
 
@@ -68,7 +69,7 @@ scripts/rebuild.sh
 
 Run single scripts from the `scripts/` folder, for example `python m2/build.py`.
 
-Times on 4 processor cores without a graphics card, about 9 minutes in all:
+Times on 4 processor cores without a graphics card, about 17 minutes in all, or 11 if the four slow changes of gait in step 9 run side by side:
 
 | Order | Script | Makes | Time |
 |---|---|---|---|
@@ -80,7 +81,7 @@ Times on 4 processor cores without a graphics card, about 9 minutes in all:
 | 6 | `m2b/ao.py` | `data/ao2b.npz`: contact shade | 3 s |
 | 7 | `m2b/export2b.py 4096` | `cheetah.blend`, `web/cheetah.glb` with still poses, `web/meta.json`, `web/furmask.png` | 4 s |
 | 8 | `m3/clips.py <names>` | `data/clips/`: the movements, with their measurements printed | 210 s |
-| 9 | `m3/clips.py <names>` | the changes of gait, made from the finished gaits | 9 minutes, 3 with three commands side by side |
+| 9 | `m3/clips.py <names>` | the changes of gait, made from the finished gaits | 550 s, or 190 s in three commands side by side |
 | 10 | `m3/addclips.py` | puts the clips into `web/cheetah.glb` and writes `web/cheetah-model.txt` | 3 s |
 
 After a change, run its step and all later ones. Two shortcuts:
@@ -97,6 +98,8 @@ A rebuild in an empty folder gives exactly the same model data.
 |---|---|---|---|
 | `m3/checks.py walk` | foot slide, feet below ground, folded skin and loop seam of a clip | seconds | no |
 | `m3/checks.py table` | the same for all clips in one table, with sudden joint moves. Each elbow, wrist, knee and hock is compared with the other side and with its own paw; a line starting with `!` is a fault to look at | 1 to 2 minutes | no |
+| `m3/pagecheck.py buttons` | the same as the page plays it: how far a planted paw travels over the ground through a row of buttons, at 20, 30 and 60 pictures a second | 15 seconds | no |
+| `m3/pagecheck.py curves` | travel of planted paws, joint speeds, lean, head and tail, straight ahead and on curves | 15 seconds | no |
 | `m3/footfalls.py` | footfall diagram of the gaits, measured on the clips | seconds | no |
 | `m3/film.py walk walk.mp4 2` | film of a clip from the web version | 2 to 5 minutes | no |
 | `m2b/headviews.py heads.jpg` | web close-ups of the head | 1 minute | no |
