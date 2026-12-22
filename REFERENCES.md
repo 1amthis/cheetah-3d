@@ -95,7 +95,21 @@ Clips 697 (one digitised stride, near side = left) and 693 are slow motion, so o
 
 Stalk to sprint (695, M): crouched walk for 0.6 s, launch over about 0.6 s, full gallop from 1.3 s.
 
-## 5. Video sources
+## 5. Turning
+
+Turning is not in the clips. The viewer bends the ground path under them (`web/steer.js`).
+
+| What the model does | Value | Where it comes from |
+|---|---|---|
+| Order of a turn from standing | head all the way round first, then the forequarters, the hind feet last, the tail still pointing the old way | seen in clip 696, frames 8 to 38 (10 pictures a second) |
+| Tightest walking curve | 1 m radius | own choice. The cheetah in clip 696 turns about 150 deg in less than two strides, on a radius below 1 m, so the model turns more gently than that animal |
+| Smallest radius: trot 6 m, stalk 4 m | - | own choice |
+| Smallest radius of the gallop | 25 m, at 11.3 m/s (5.1 m/s2 sideways) | own choice. Wild cheetahs reach more than 13 m/s2 (Wilson et al. 2013, Nature 498:185, read only as a press summary), so this is well inside what they do |
+| Lean into the curve | tan(lean) = speed2 / (radius x 9.81): 28 deg for the gallop, 8 deg for the trot, 1 to 4 deg for the walk | physics, not a measurement. In clip 690, frames 6 to 12, trunk and legs lean 25 to 30 deg, judged by eye |
+| Head level while the body leans | - | seen in clip 690 |
+| Tail up and swung in a fast turn | up to 47 deg to the outside and 38 deg up; 76 and 60 deg when the turn changes side | tail held high in clip 690. The use of a swinging tail in fast turns is described in Patel and Braae 2013 (IROS), read only as a summary and about a robot. The side it swings to, the angles and the speed of the swing are own choices |
+
+## 6. Video sources
 
 Frames come from GOT-10k (dataset licence CC BY-NC-SA 4.0). The clips belong to their YouTube owners. They were used for study only.
 
@@ -106,11 +120,11 @@ Frames come from GOT-10k (dataset licence CC BY-NC-SA 4.0). The clips belong to 
 | 000695 | youtu.be/902YSFKc6V0 at 0:17 | stalk, launch, sprint in real time |
 | 000696 | youtu.be/DSNsAbpB5wc at 2:55 | stand, look back, turn, side-on walk |
 | 000697 | youtu.be/DSNsAbpB5wc at 5:44 | slow-motion gallop, digitised stride |
-| 000690, 000691 | youtu.be/DGlWdpdM11M at 1:16 and 1:35 | chase, viewed only |
+| 000690, 000691 | youtu.be/DGlWdpdM11M at 1:16 and 1:35 | chase: lean, head and tail in a fast turn |
 
 Labelled cheetah in the dataset, but not used: 000692, 000699, 007762 (leopards), 000694 (a black big cat). 007765 is too dark to be sure. The Open Images cheetah class also mixes in leopards, jaguars, servals and a lynx, so nothing here relies on it.
 
-## 6. Photo sources
+## 7. Photo sources
 
 From iNaturalist. All were used for study only, whatever their licence. The IDs in the first column are the ones used in the scripts and in `data/`.
 
@@ -153,7 +167,7 @@ From iNaturalist. All were used for study only, whatever their licence. The IDs 
 | n542 | Nicola Marchioli | CC BY-NC | [observation 341212206](https://www.inaturalist.org/observations/341212206) | studied |
 | n543 | Nicola Marchioli | CC BY-NC | [observation 341212206](https://www.inaturalist.org/observations/341212206) | studied |
 
-## 7. Other species, for movements with no cheetah footage
+## 8. Other species, for movements with no cheetah footage
 
 Used only for the order and timing of the movement. Proportions, posture and tail come from cheetah photos. The clips are in the LaSOT tracking dataset (`l-lt/LaSOT` on Hugging Face). The dataset card states no licence and the frames come from YouTube videos, so they were used for study only.
 
@@ -163,7 +177,7 @@ Used only for the order and timing of the movement. Proportions, posture and tai
 | lion-12 | 735 to 999 | lion, male | getting up from lying | mostly seen head-on |
 | cat-11 | 632 to 692 | domestic cat | getting up from a sit | three-quarter view |
 
-## 8. Cheetah clips from archive.org
+## 9. Cheetah clips from archive.org
 
 Used for study only. The licences are non-commercial or share-alike.
 
@@ -175,14 +189,14 @@ Used for study only. The licences are non-commercial or share-alike.
 
 In `aie-safari-6` a handler holds the head at the start and the rump leaves the frame at about 3:09, so only part of the timing can be read from it.
 
-## 9. Not available
+## 10. Not available
 
 - "Cheetahs on the Edge" (Gregory Wilson, CC BY 3.0, 1200 frames per second, side-on) would be a better source for the gallop. Clips 697 and 693 cover the same phases at lower quality.
 - Cheetah video of lying down and of getting up.
 - Cheetah video of a trot. The trot is authored from the walk and gallop measurements and general cat gait, and is an estimate.
 - The full text of Hudson 2012, Hildebrand 1959 and 1961, and Marker and Dickman 2003. Their numbers above are second-hand.
 
-## 10. Software
+## 11. Software
 
 - [three.js](https://threejs.org), MIT licence, copied into `web/lib` with its licence text.
 - [Blender](https://www.blender.org) as a Python module (`bpy`), used to build and render. Not included.
