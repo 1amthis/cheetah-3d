@@ -26,4 +26,9 @@ ST695={1:.72,2:.90,3:1.03,4:.16,5:.32,6:.64}
 def stalk_strip(out,c=None):
     import clips; c=c or clips.get('stalk'); w,h=560,300; n=len(c['frames'])//c['N']; ks=list(ST695); ix=[int(round(ST695[k]*n))%n for k in ks]; cam=side(1.95,(-.13,0,.33),s=1,el=4); im=shoot([c['frames'][i] for i in ix],'ss',cam,w,h,2)
     sheet([(real('000695',k,False,w,h,.62,gy=.90),comp(a,cam,w,h,-c['speed']*i/c['fps'],pose=c['frames'][i])) for k,a,i in zip(ks,im,ix)],['frame %d'%k for k in ks],out,3)
+def launch_strip(out,c=None,off=.21):
+    """the launch beside 695, frames 5 to 16: both run in real time (10 pictures a second) with one fixed offset, so the timing is compared as well as the poses"""
+    import clips; c=c or clips.get('stalk_gallop'); w,h=560,300; ks=list(range(5,17)); ts=[(k-1)/10+off for k in ks]; ix=[int(round(x*c['fps'])) for x in ts]; cam=side(1.98,(-.13,0,.33),s=1,el=4); im=shoot([c['frames'][i] for i in ix],'ls',cam,w,h,2); g=np.loadtxt(paths.photo(GOT%'000695'+'groundtruth.txt'),delimiter=','); R=[]
+    for k in ks: x,y,bw,bh=g[k-1]; s=w/1.98*1.90/458; a=cv2.imread(paths.photo(GOT%'000695'+'%08d.jpg'%k)); R.append(cv2.warpAffine(a,np.array([[s,0,w/2-s*(x+bw/2)],[0,s,h*.88-s*(y+bh)]]),(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE))
+    sheet([(r,comp(a,cam,w,h,-c['x'][i],pose=c['frames'][i])) for r,a,i in zip(R,im,ix)],['video %.1f s, clip %.2f s'%((k-1)/10,x) for k,x in zip(ks,ts)],out,3)
 if __name__=='__main__': globals()[sys.argv[1]+'_strip'](sys.argv[2])

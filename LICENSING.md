@@ -4,7 +4,7 @@ This project has two licences.
 
 | What | Files | Licence |
 |---|---|---|
-| Viewer and real-time fur engine | `web/index.html`, `web/app.js`, `web/page.js`, `web/fur.js`, `web/light.js`, and anything not listed below | MIT, see `LICENSE` |
+| Viewer, real-time fur engine and savanna | `web/index.html`, `web/app.js`, `web/page.js`, `web/quality.js`, `web/fur.js`, `web/savanna.js`, `web/light.js`, and anything not listed below | MIT, see `LICENSE` |
 | The cheetah: 3D model, rig, coat, textures, fur data, animations and pictures | `web/cheetah.glb`, `web/furmask.png`, `web/meta.json`, `cheetah.blend`, `data/`, `media/`, and the textures in `tex/` that the build makes | CC BY-NC 4.0, see `LICENSE-MODEL` |
 | The scripts that build the cheetah | `scripts/` | CC BY-NC 4.0, see `LICENSE-MODEL` |
 | three.js | `web/lib/` | MIT, its own notice is in `web/lib/three.LICENSE` |

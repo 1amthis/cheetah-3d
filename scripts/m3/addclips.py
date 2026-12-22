@@ -2,7 +2,7 @@
 Blender's exporter writes the mesh, the skeleton and the still poses (export2b.py); the clips are appended here from the same pose numbers the checks measure.  addclips.py [clip ...]"""
 import sys,pathlib; sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1])); import paths
 import json,struct,base64,re; from core import *; import clips; from rig import activation,expand,fk,IX,ORDER,Rig
-W=paths.WEB; NAMES=sys.argv[1:] or ['idle','look','walk','trot','gallop','stalk','sit','sit_idle','up_sit']
+W=paths.WEB; NAMES=sys.argv[1:] or ['idle','look','walk','trot','gallop','stalk','sit','sit_idle','up_sit','lie','lie_idle','up_lie','idle_walk','walk_idle','walk_trot','trot_walk','trot_gallop','gallop_trot','walk_stalk','stalk_walk','stalk_gallop']
 raw=open(W+'cheetah.glb','rb').read(); n=struct.unpack('<I',raw[12:16])[0]; j=json.loads(raw[20:20+n]); bin_=bytearray(raw[28+n:28+n+struct.unpack('<I',raw[20+n:24+n])[0]])
 ex=j['asset'].get('extras')
 if ex: j['animations']=j['animations'][:ex['animations']]; j['accessors']=j['accessors'][:ex['accessors']]; j['bufferViews']=j['bufferViews'][:ex['bufferViews']]; bin_=bin_[:ex['bytes']]         # clips written earlier go
@@ -43,6 +43,6 @@ for nm in NAMES:
         if np.abs(tr-r0).max()>2e-6: chan(node[b],'translation',tr.astype(np.float32),'VEC3')
         q0=np.array(rest.get('rotation',[0,0,0,1.])); 
         if (1-np.abs(q@q0)).max()>1e-9: chan(node[b],'rotation',np.round(q*32767).astype(np.int16),'VEC4',True)
-    chan(node['skin'],'weights',Wt,'SCALAR'); j['animations'].append(dict(name=nm,samplers=S,channels=Ch)); meta['clips'][nm]=dict(T=round(float(t[-1]),5),loop=loop,speed=round(float(c['speed']),5),**({'shift':c['shift']} if 'shift' in c else {})); print(nm.ljust(9),'%.2f s, %d keys, %d channels'%(t[-1],len(P),len(Ch)))
+    chan(node['skin'],'weights',Wt,'SCALAR'); j['animations'].append(dict(name=nm,samplers=S,channels=Ch)); meta['clips'][nm]=dict(T=round(float(t[-1]),5),loop=loop,speed=round(float(c['speed']),5),**({'shift':c['shift']} if 'shift' in c else {}),**({'from':[c['start'][0],round(float(c['start'][1]),5)],'to':[c['end'][0],round(float(c['end'][1]),5)],'v':np.round(c['v'][::2] if len(P)%2 else c['v'],3).tolist()} if 'start' in c else {})); print(nm.ljust(9),'%.2f s, %d keys, %d channels'%(t[-1],len(P),len(Ch)))
 j['buffers'][0]['byteLength']=len(bin_); js=json.dumps(j,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); out=struct.pack('<4sII',b'glTF',2,12+8+len(js)+8+len(bin_))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(bin_),b'BIN\0')+bytes(bin_)
 open(W+'cheetah.glb','wb').write(out); open(W+'cheetah-model.txt','wb').write(base64.b64encode(out)); meta['modelBytes']=4*((len(out)+2)//3); json.dump(meta,open(W+'meta.json','w')); print('cheetah.glb %.2f MB, clips %.2f MB, text copy %.2f MB'%(len(out)/1e6,(len(bin_)-j['asset']['extras']['bytes'])/1e6,meta['modelBytes']/1e6))

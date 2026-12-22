@@ -3,9 +3,9 @@ import sys,pathlib; sys.path.insert(0,str(pathlib.Path(__file__).resolve().paren
 from core import *; import pickle,os
 D=paths.DATA+'clips/'; os.makedirs(D,exist_ok=True)
 def build(name):
-    if name in("walk","trot","stalk"): import gaits; return gaits.walk(dict(walk=gaits.WALK,trot=gaits.TROT,stalk=gaits.STALK)[name],fps=60 if name=='trot' else 30)
+    if name in("walk","trot","stalk"): import gaits; return gaits.walk(dict(walk=gaits.WALK,trot=gaits.TROT,stalk=gaits.STALK)[name],fps=60)
     if name=='gallop': from gallop import gallop; return gallop()
-    if name in('idle_walk','walk_idle','walk_trot','trot_walk','trot_gallop','gallop_trot'): import trans; return trans.build(name)
+    if name in('idle_walk','walk_idle','walk_trot','trot_walk','trot_gallop','gallop_trot','walk_stalk','stalk_walk','stalk_gallop'): import trans; return trans.build(name)
     import motions; return motions.build(name)
 def get(name,fresh=False):
     p=D+name+'.pkl'
