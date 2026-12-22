@@ -8,6 +8,6 @@ step "fur direction, length, spots (m2b/field.py)" python m2b/field.py
 step "coat texture (m2b/coat.py $size)" python m2b/coat.py $size
 step "contact shade (m2b/ao.py)" python m2b/ao.py
 step "Blender file and model (m2b/export2b.py $size)" python m2b/export2b.py $size
-step "clips (m3/clips.py)" python m3/clips.py idle look walk trot gallop stalk sit sit_idle up_sit lie lie_idle up_lie
+step "clips (m3/clips.py)" python m3/clips.py idle walk trot gallop stalk sit sit_idle up_sit lie lie_idle up_lie
 step "changes of gait (m3/clips.py)" python m3/clips.py idle_walk walk_idle walk_trot trot_walk trot_gallop gallop_trot walk_stalk stalk_walk stalk_gallop
 step "clips into the web model (m3/addclips.py)" python m3/addclips.py

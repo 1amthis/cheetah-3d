@@ -2,7 +2,7 @@
 Blender's exporter writes the mesh, the skeleton and the still poses (export2b.py); the clips are appended here from the same pose numbers the checks measure.  addclips.py [clip ...]"""
 import sys,pathlib; sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1])); import paths
 import json,struct,base64,re; from core import *; import clips; from rig import activation,expand,fk,IX,ORDER,Rig
-W=paths.WEB; NAMES=sys.argv[1:] or ['idle','look','walk','trot','gallop','stalk','sit','sit_idle','up_sit','lie','lie_idle','up_lie','idle_walk','walk_idle','walk_trot','trot_walk','trot_gallop','gallop_trot','walk_stalk','stalk_walk','stalk_gallop']
+W=paths.WEB; NAMES=sys.argv[1:] or ['idle','walk','trot','gallop','stalk','sit','sit_idle','up_sit','lie','lie_idle','up_lie','idle_walk','walk_idle','walk_trot','trot_walk','trot_gallop','gallop_trot','walk_stalk','stalk_walk','stalk_gallop']
 raw=open(W+'cheetah.glb','rb').read(); n=struct.unpack('<I',raw[12:16])[0]; j=json.loads(raw[20:20+n]); bin_=bytearray(raw[28+n:28+n+struct.unpack('<I',raw[20+n:24+n])[0]])
 ex=j['asset'].get('extras')
 if ex: j['animations']=j['animations'][:ex['animations']]; j['accessors']=j['accessors'][:ex['accessors']]; j['bufferViews']=j['bufferViews'][:ex['bufferViews']]; bin_=bin_[:ex['bytes']]         # clips written earlier go
@@ -23,7 +23,7 @@ def quat(R):
     from scipy.spatial.transform import Rotation; q=Rotation.from_matrix(R).as_quat(); s=np.ones(len(q)); 
     for i in range(1,len(q)): s[i]=s[i-1]*(1 if q[i]@q[i-1]>=0 else -1)
     return q*s[:,None]
-meta=json.load(open(W+'meta.json')); meta['clips']={}
+meta=json.load(open(W+'meta.json')); meta['clips']={}; from rig import LAX,LANG; meta['lids']=dict(axis=np.round(LAX,5).tolist(),turn=[round(float(x),3) for x in LANG])          # the viewer closes the eyes itself
 for nm in NAMES:
     c=clips.get(nm); F_=c['frames']; loop=bool(c['loop']); P=F_+[F_[0]] if loop else F_; fps=c['fps']; t=np.arange(len(P))/fps; L={b:[] for b in ORDER}; Wt=np.zeros((len(P),len(tn)),np.float32)
     for f,p in enumerate(P):

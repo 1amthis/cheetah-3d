@@ -102,14 +102,46 @@ Turning is not in the clips. The viewer bends the ground path under them (`web/s
 | What the model does | Value | Where it comes from |
 |---|---|---|
 | Order of a turn from standing | head all the way round first, then the forequarters, the hind feet last, the tail still pointing the old way | seen in clip 696, frames 8 to 38 (10 pictures a second) |
-| Tightest walking curve | 1 m radius | own choice. The cheetah in clip 696 turns about 150 deg in less than two strides, on a radius below 1 m, so the model turns more gently than that animal |
+| Tightest walking curve | 1 m radius; a half turn takes 3.5 s | own choice and a known limit. The cheetah in clip 696 turns about 150 deg in less than two strides, on a radius below 1 m, and needs about 2.4 s for a half turn. Tighter curves pull the shoulder of the model too far out of place |
+| Tail in a walking turn tighter than about 1.5 m | lifted, end curved upward | seen in clip 696; the angles are judged by eye |
 | Smallest radius: trot 6 m, stalk 4 m | - | own choice |
 | Smallest radius of the gallop | 25 m, at 11.3 m/s (5.1 m/s2 sideways) | own choice. Wild cheetahs reach more than 13 m/s2 (Wilson et al. 2013, Nature 498:185, read only as a press summary), so this is well inside what they do |
 | Lean into the curve | tan(lean) = speed2 / (radius x 9.81): 28 deg for the gallop, 8 deg for the trot, 1 to 4 deg for the walk | physics, not a measurement. In clip 690, frames 6 to 12, trunk and legs lean 25 to 30 deg, judged by eye |
 | Head level while the body leans | - | seen in clip 690 |
 | Tail up and swung in a fast turn | up to 47 deg to the outside and 38 deg up; 76 and 60 deg when the turn changes side | tail held high in clip 690. The use of a swinging tail in fast turns is described in Patel and Braae 2013 (IROS), read only as a summary and about a robot. The side it swings to, the angles and the speed of the swing are own choices |
 
-## 6. Video sources
+## 6. Breathing, eyes, ears and behaviour
+
+These run in the viewer (`web/life.js`, `web/brain.js`), not in the clips. "Summary" means that only an abstract, a press text or a search summary was read, not the paper itself. "Own choice" means that no source was found or that the value was changed for the page.
+
+**At rest**
+
+| What the model does | Value | Where it comes from |
+|---|---|---|
+| Breaths while panting | 188 a minute | own count: 185 to 192 a minute in the Flickr clip 16717246766, one wild cheetah sitting in the sun with its mouth open. The movement is small (0.3 pixel), but chest, belly and shoulder give the same rate, and stones, bush and head do not show it. That animal had not been seen running. After a chase, Hetem et al. 2013 (Biology Letters, summary) give about 100 a minute |
+| Breaths at rest | 22 a minute | domestic cat, 22 to 23 a minute (summary). **Not a cheetah figure.** The clips that show a cheetah lying or sitting quietly sway too much to count |
+| Depth of a breath at rest | belly line down 8 mm, flank out 7 mm on each side | own choice, judged by eye so that it can just be seen from 8 m |
+| How long the breathing takes to calm down | about 100 s | own choice, strongly shortened. In the wild, body temperature and breathing stay raised for much longer |
+| One breath for each stride in the gallop | 158 to 200 a minute | general knowledge about galloping mammals, no source read; not seen in the footage |
+| Blinks | about 4 a minute | domestic cat, 4.1 a minute (Scientific Reports 2024, s41598-024-70141-y, summary) |
+| Speed of a head turn | 65 deg in 0.4 s, 100 deg in 0.55 s at most | measured in the Flickr clip. Most turns in the model are slower |
+| Eyes start before the head, small shifts by the eyes alone | up to 22 deg | general to cats; the angle is an own choice |
+| Ears move one by one, a flick or a turn | one move in 4 to 15 s for each ear | seen in several clips; the interval is an own choice |
+| Twitches of the tail tip | every 2 to 15 s | seen in several clips; the interval is an own choice |
+
+**Behaviour.** Time is compressed: every duration on the page is an own choice. In the wild:
+
+| Wild cheetahs | On the page | Source |
+|---|---|---|
+| move about 12 % of the day (2.9 h) at 0.8 m/s on average; sprint about 45 s a day | walk a little more than a quarter of the time, a sprint about every 10 minutes (4 to 7 in each of 20 simulated hours), never two within 6 minutes, the first after 2 minutes at the earliest | Scantlebury et al. 2014, Science 346:79 (summary and press text) |
+| rest for hours after a chase, breathing fast | lies 90 to 150 s after every sprint | Hetem et al. 2013 (summary) |
+| fastest of 367 runs 25.9 m/s; about one in four succeeds. In another study the average top speed of a chase was 12.9 m/s | 8 to 12 s at up to 14.4 m/s, never a kill; the animal or thing it runs after is not shown | Wilson et al. 2013, Nature 498:185 (summary); logger study, 2013 (PMC3971710, summary) |
+| slow down in the last 5 to 8 s of a chase | gallop, trot, walk in about 13 s | logger study, 2013 (PMC3971710, summary) |
+| stalk for 5 to 15 minutes, up to 25, and stop dead when the prey looks up | 20 to 40 s, with stops of 2 to 8 s; about a third of the stalks are given up | "Educating Cheetah", National Wildlife Federation, 2003 (summary); the share given up is an own choice |
+| look out from termite mounds | sits or stands at the foot of one for 20 to 40 s | well known, seen in photos; the duration is an own choice. The model does not climb it |
+| no source found | how long it looks around, sits or walks; how often something in the distance catches its attention; one walk in three with the head low | own choice |
+
+## 7. Video sources
 
 Frames come from GOT-10k (dataset licence CC BY-NC-SA 4.0). The clips belong to their YouTube owners. They were used for study only.
 
@@ -124,7 +156,7 @@ Frames come from GOT-10k (dataset licence CC BY-NC-SA 4.0). The clips belong to 
 
 Labelled cheetah in the dataset, but not used: 000692, 000699, 007762 (leopards), 000694 (a black big cat). 007765 is too dark to be sure. The Open Images cheetah class also mixes in leopards, jaguars, servals and a lynx, so nothing here relies on it.
 
-## 7. Photo sources
+## 8. Photo sources
 
 From iNaturalist. All were used for study only, whatever their licence. The IDs in the first column are the ones used in the scripts and in `data/`.
 
@@ -167,7 +199,7 @@ From iNaturalist. All were used for study only, whatever their licence. The IDs 
 | n542 | Nicola Marchioli | CC BY-NC | [observation 341212206](https://www.inaturalist.org/observations/341212206) | studied |
 | n543 | Nicola Marchioli | CC BY-NC | [observation 341212206](https://www.inaturalist.org/observations/341212206) | studied |
 
-## 8. Other species, for movements with no cheetah footage
+## 9. Other species, for movements with no cheetah footage
 
 Used only for the order and timing of the movement. Proportions, posture and tail come from cheetah photos. The clips are in the LaSOT tracking dataset (`l-lt/LaSOT` on Hugging Face). The dataset card states no licence and the frames come from YouTube videos, so they were used for study only.
 
@@ -177,7 +209,7 @@ Used only for the order and timing of the movement. Proportions, posture and tai
 | lion-12 | 735 to 999 | lion, male | getting up from lying | mostly seen head-on |
 | cat-11 | 632 to 692 | domestic cat | getting up from a sit | three-quarter view |
 
-## 9. Cheetah clips from archive.org
+## 10. Cheetah clips from archive.org
 
 Used for study only. The licences are non-commercial or share-alike.
 
@@ -189,14 +221,14 @@ Used for study only. The licences are non-commercial or share-alike.
 
 In `aie-safari-6` a handler holds the head at the start and the rump leaves the frame at about 3:09, so only part of the timing can be read from it.
 
-## 10. Not available
+## 11. Not available
 
 - "Cheetahs on the Edge" (Gregory Wilson, CC BY 3.0, 1200 frames per second, side-on) would be a better source for the gallop. Clips 697 and 693 cover the same phases at lower quality.
 - Cheetah video of lying down and of getting up.
 - Cheetah video of a trot. The trot is authored from the walk and gallop measurements and general cat gait, and is an estimate.
 - The full text of Hudson 2012, Hildebrand 1959 and 1961, and Marker and Dickman 2003. Their numbers above are second-hand.
 
-## 11. Software
+## 12. Software
 
 - [three.js](https://threejs.org), MIT licence, copied into `web/lib` with its licence text.
 - [Blender](https://www.blender.org) as a Python module (`bpy`), used to build and render. Not included.
